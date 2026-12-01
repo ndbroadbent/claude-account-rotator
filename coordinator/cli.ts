@@ -263,7 +263,7 @@ async function status(): Promise<void> {
     const own = models.map(m => `${m} ${pct(r?.models?.[m]?.pct)}  `).join('')
     process.stdout.write(
       `  ${a.id} ${(a.email ?? '(unknown)').padEnd(32)} ${hasFive ? `5h ${pct(r?.fiveHour?.pct)}  ` : ''}wk ${pct(r?.sevenDay?.pct)}  ${own}${a.health.kind}` +
-        `${a.health.kind === 'login-needed' ? ` (${a.health.why})` : ''}, ${a.sessionCount} sessions${a.isRetiring ? ', being removed' : ''}\n`,
+        `${a.health.kind === 'login-needed' ? ` (${a.health.why})` : ''}, ${a.sessionCount} sessions${a.isRetiring ? (a.isOverflow ? ', held back: overflow' : ', being removed') : ''}\n`,
     )
   }
 }

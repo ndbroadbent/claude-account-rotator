@@ -88,8 +88,10 @@ export type AccountState = Account & {
   expiresAt?: number
   /** The plan's size: 10 for Ultra (formerly Max 20x), 5 for Max (formerly Max 5x), 1 for Pro or unknown. */
   weight: number
-  /** Being removed: sessions on it move off, then it is signed out and dropped. */
+  /** Being removed: sessions on it move off, then it is signed out and dropped. Also set on the overflow account while it's held back (`isOverflow`): sessions neither move to it nor stay on it, and it isn't removed. */
   isRetiring?: boolean
+  /** The overflow account (Fleetlayer's claude-auth-manager): used only once every other account is spent. */
+  isOverflow?: boolean
   /** Live sessions on it. */
   sessionCount: number
 }
@@ -151,8 +153,10 @@ export type View = {
   work?: Work
   /** This session only: how full its context window is, 0 to 100, once a response reported it. */
   contextPct?: number
-  /** Logins being removed. */
+  /** Logins being removed, or the overflow account while it's held back. */
   retiring?: string[]
+  /** The overflow account, held back while any other login has room. */
+  overflow?: string[]
   /** Live sessions on each login, every session counted. */
   sessionCounts?: Record<string, number>
   /** Usage across every login, as the coordinator weighs it. */

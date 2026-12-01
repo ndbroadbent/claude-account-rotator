@@ -2,6 +2,10 @@
 
 What each version of the account rotator changed. To get each one as Claude Code starts, turn on auto-update: in `/plugin`, open **Marketplaces**, pick **claude-account-rotator** and choose **Enable auto-update**. To update by hand, run `claude plugin marketplace update claude-account-rotator`, then `claude plugin update account-rotator@claude-account-rotator`, and start a new session.
 
+## 0.10.1 - 2026-12-01
+
+- **An overflow account reads as held back, not "being removed".** Fleetlayer's claude-auth-manager can keep one account back as the overflow account until every other is spent, by marking it `isRetiring` (so sessions neither move to it nor stay on it) with `isOverflow`. The pane now says "held back: overflow" for it, the reason a session leaves it says it's the overflow account, and `cli.ts` lists it as held back, instead of each saying it's being removed.
+
 ## 0.10.0 - 2026-11-28
 
 - **Claude in Chrome support can be turned off.** A new option, **Claude in Chrome support** in `/config` (`chrome`, on by default). Off, sessions never move to the Chrome extension's account as they open or when the connection drops, the mod doesn't touch browser calls, and the panel's Chrome box, the Chrome line above the prompt and the Chrome mark on an account go. For anyone whose agents use another browser tool.

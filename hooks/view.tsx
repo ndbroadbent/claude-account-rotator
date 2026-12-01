@@ -624,7 +624,8 @@ function lineEnd(ui: Ui, view: View, a: Account, act: Actions) {
       {end}
     </Box>
   )
-  if (view.retiring?.includes(a.id)) return [use(<Text dimColor>◌ removing…</Text>)]
+  if (view.retiring?.includes(a.id))
+    return [use(<Text dimColor>{view.overflow?.includes(a.id) ? '◌ held back: overflow' : '◌ removing…'}</Text>)]
   const remove =
     view.managedBy === undefined &&
     a.slot !== '' &&

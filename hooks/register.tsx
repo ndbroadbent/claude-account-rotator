@@ -294,6 +294,7 @@ async function applyState($: Host, state: SharedState, activeId?: string): Promi
       holders: pick(a => a.holder),
       expiresAt: pick(a => a.expiresAt),
       retiring: state.accounts.filter(a => a.isRetiring).map(a => a.id),
+      overflow: state.accounts.filter(a => a.isOverflow).map(a => a.id),
       sessionCounts: pick(a => a.sessionCount),
       combined: state.combined,
       footer: state.settings.footer,
@@ -407,7 +408,10 @@ async function checkSwitching($: Host, slot: string): Promise<void> {
 /** Why the login in use is left, counted the way the footer shows it: room left, or what is used. */
 function whyLeave(view: View, now: number): string {
   if (view.health[view.activeId]?.kind === 'login-needed') return `account ${view.activeId} needs a sign-in`
-  if (view.retiring?.includes(view.activeId)) return `account ${view.activeId} is being removed`
+  if (view.retiring?.includes(view.activeId))
+    return view.overflow?.includes(view.activeId)
+      ? `account ${view.activeId} is the overflow account, held back while another has room`
+      : `account ${view.activeId} is being removed`
   const r = view.readings[view.activeId]
   const five = windowPct(r?.fiveHour, now) ?? 0
   const scope = viewScope(view)
