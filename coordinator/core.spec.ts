@@ -19,6 +19,24 @@ const blob = (token: string, expiresAt = NOW + 6 * HOUR) => ({
 
 type Timer = { at: number; fn: () => void; every?: number; id: number }
 
+/** Calls into the world's services that haven't answered yet: `settle` waits until there are none. */
+let pending = 0
+const tracked =
+  <A extends unknown[], R>(f: (...args: A) => Promise<R>) =>
+  async (...args: A): Promise<R> => {
+    pending += 1
+    try {
+      return await f(...args)
+    } finally {
+      pending -= 1
+    }
+  }
+
+// The coordinator fingerprints each sign-in's token with WebCrypto, which answers from a worker thread in real time,
+// not on the test's clock: counted as pending work too, so `settle` waits for it.
+const digest = crypto.subtle.digest.bind(crypto.subtle)
+crypto.subtle.digest = tracked(digest) as typeof crypto.subtle.digest
+
 /** Everything beneath the coordinator, in memory, on a clock the test moves. */
 class World {
   now = NOW
@@ -54,8 +72,8 @@ class World {
       now: () => this.now,
       after: (ms: number, fn: () => void) => this.timer(ms, fn),
       every: (ms: number, fn: () => void) => this.timer(ms, fn, ms),
-      readStored: async (slot: string): Promise<Stored> => this.stored[slot] ?? { state: 'absent' },
-      fetchUsage: async (token: string): Promise<UsageAnswer> => {
+      readStored: tracked(async (slot: string): Promise<Stored> => this.stored[slot] ?? { state: 'absent' }),
+      fetchUsage: tracked(async (token: string): Promise<UsageAnswer> => {
         this.usageCalls.push(token)
         const failure = this.failing[token]
         if (failure !== undefined) return { kind: 'failed', ...failure }
@@ -71,22 +89,22 @@ class World {
               : { limits: [{ kind: 'weekly_scoped', percent: this.fable[token], resets_at: '2026-11-14T03:00:00Z', scope: { model: { display_name: 'Fable' }, surface: null } }] }),
           },
         }
-      },
-      fetchProfile: async (token: string) => {
+      }),
+      fetchProfile: tracked(async (token: string) => {
         this.profileCalls.push(token)
         const email = this.owners[token]
         return email === undefined
           ? undefined
           : { account: { email }, organization: { uuid: `org-${email}`, name: 'Org', rate_limit_tier: this.tiers[token] ?? 'default_claude_max_20x' } }
-      },
-      authStatus: async (slot: string) => this.status[slot],
-      refreshToken: async (slot: string) => {
+      }),
+      authStatus: tracked(async (slot: string) => this.status[slot]),
+      refreshToken: tracked(async (slot: string) => {
         this.refreshes.push(slot)
         const token = this.refreshTo[slot]
         if (token === undefined) return false
         this.stored[slot] = blob(token, this.now + 8 * HOUR)
         return true
-      },
+      }),
       signIn: (slot: string, email: string | undefined): SignInRun => {
         let finish: (code: number | null, errors?: string) => void = () => undefined
         const done = new Promise<{ code: number | null; errors: string }>(resolve => {
@@ -102,10 +120,10 @@ class World {
           },
         }
       },
-      signOut: async (slot: string) => {
+      signOut: tracked(async (slot: string) => {
         this.signOuts.push(slot)
-      },
-      makeSlot: async (id: string) => `/Users/tester/.claude/accounts/${id}`,
+      }),
+      makeSlot: tracked(async (id: string) => `/Users/tester/.claude/accounts/${id}`),
       isAlive: (pid: number) => this.alive.has(pid),
       save: (p: Persisted) => {
         this.saved = structuredClone(p)
@@ -141,8 +159,19 @@ class World {
   }
 }
 
+/**
+ * Lets the coordinator's work finish: turns of the event loop until no call into the world is waiting and a few turns
+ * in a row have passed quietly (each turn runs every promise continuation queued so far). A fixed number of turns
+ * raced the coordinator's longer checks (sc-8608): a tick still running when the clock moved on skipped the next.
+ */
 async function settle() {
-  for (let i = 0; i < 20; i += 1) await new Promise(resolve => setImmediate(resolve))
+  let quiet = 0
+  for (let turn = 0; turn < 10_000; turn += 1) {
+    await new Promise(resolve => setImmediate(resolve))
+    quiet = pending === 0 ? quiet + 1 : 0
+    if (quiet >= 5) return
+  }
+  throw new Error('the coordinator never settled: a call into the test world never answered')
 }
 
 /** Three Max 20x logins, signed in, at 20%, 40% and 60% of their 5-hour windows. */
