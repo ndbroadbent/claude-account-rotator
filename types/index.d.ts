@@ -90,7 +90,7 @@ export type AccountState = Account & {
   weight: number
   /** Being removed: sessions on it move off, then it is signed out and dropped. Also set on the overflow account while it's held back (`isOverflow`): sessions neither move to it nor stay on it, and it isn't removed. */
   isRetiring?: boolean
-  /** The overflow account (Fleetlayer's claude-auth-manager): used only once every other account is spent. */
+  /** The overflow account (Fleetlayer's ai-auth): used only once every other account is spent. */
   isOverflow?: boolean
   /** Live sessions on it. */
   sessionCount: number

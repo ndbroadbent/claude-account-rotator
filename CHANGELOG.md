@@ -2,6 +2,10 @@
 
 What each version of the account rotator changed. To get each one as Claude Code starts, turn on auto-update: in `/plugin`, open **Marketplaces**, pick **claude-account-rotator** and choose **Enable auto-update**. To update by hand, run `claude plugin marketplace update claude-account-rotator`, then `claude plugin update account-rotator@claude-account-rotator`, and start a new session.
 
+## 0.10.2 - 2026-12-04
+
+- **Fleetlayer's plugin under its new name.** Fleetlayer renamed its claude-auth-manager plugin to ai-auth, and its `/hello` now says `fleetlayer-ai-auth`. Sessions leave a coordinator of either name running, so nothing changes while machines upgrade.
+
 ## 0.10.1 - 2026-12-01
 
 - **An overflow account reads as held back, not "being removed".** Fleetlayer's claude-auth-manager can keep one account back as the overflow account until every other is spent, by marking it `isRetiring` (so sessions neither move to it nor stay on it) with `isOverflow`. The pane now says "held back: overflow" for it, the reason a session leaves it says it's the overflow account, and `cli.ts` lists it as held back, instead of each saying it's being removed.

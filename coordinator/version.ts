@@ -1,12 +1,12 @@
 /** The mod's and the coordinator's version: a session whose mod is newer than the running coordinator upgrades it. */
-export const VERSION = '0.10.1'
+export const VERSION = '0.10.2'
 
 /**
  * What GET /hello names a node that serves this API in place of the coordinator and runs for as long as the node
- * does: Quietdeck's node, and Fleetlayer's claude-auth-manager plugin. Sessions and `cli.ts` leave it be, whatever its
- * version.
+ * does: Quietdeck's node, and Fleetlayer's ai-auth plugin (fleetlayer-claude-auth-manager until 4 Dec 2026, kept
+ * until every machine has upgraded). Sessions and `cli.ts` leave it be, whatever its version.
  */
-export const NODE_NAMES: readonly string[] = ['quietdeck-node', 'fleetlayer-claude-auth-manager']
+export const NODE_NAMES: readonly string[] = ['quietdeck-node', 'fleetlayer-ai-auth', 'fleetlayer-claude-auth-manager']
 
 /** Whether GET /hello's name is a node's (see NODE_NAMES). */
 export function isNodeName(name: string | undefined): boolean {

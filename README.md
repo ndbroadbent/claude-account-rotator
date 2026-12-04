@@ -78,7 +78,7 @@ Versions before 0.8.0 could install the coordinator as a LaunchAgent or a system
 
 It prints the accounts and their usage in the account list format CodexBar reads from claude-swap. CodexBar can't switch accounts through it: the rotator picks each session's account. To see every account at once, set Settings → Menu → **Multi-account layout** to **Stacked**, and for Overview turn on Settings → Menu Bar → **Show all accounts in Overview**. With four accounts or more, CodexBar folds the ones with plenty left: open each account's card once and it stays open.
 
-It reads the coordinator and never starts one: the first Claude Code session does, and CodexBar's reads keep it running after that. It finds Node.js itself (the one the coordinator last ran with, then `PATH`, then the usual install places), since CodexBar's `PATH` may have none. It works the same where Fleetlayer's claude-auth-manager serves the API.
+It reads the coordinator and never starts one: the first Claude Code session does, and CodexBar's reads keep it running after that. It finds Node.js itself (the one the coordinator last ran with, then `PATH`, then the usual install places), since CodexBar's `PATH` may have none. It works the same where Fleetlayer's ai-auth serves the API.
 
 ## Requirements
 

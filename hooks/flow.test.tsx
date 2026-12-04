@@ -96,7 +96,7 @@ type World = {
   isDown?: boolean
   /** The `since` of each GET /state the session sent, in order. */
   polls?: string[]
-  /** What GET /state adds as `managedBy`, as Fleetlayer's claude-auth-manager says it on a node of its auth hub. */
+  /** What GET /state adds as `managedBy`, as Fleetlayer's ai-auth says it on a node of its auth hub. */
   managedBy?: string
 }
 
@@ -875,12 +875,12 @@ test("Quietdeck's node serving the API is left running, whatever version it says
   expect((w.ran ?? []).filter(argv => argv.some(arg => arg.endsWith('/coordinator/cli.ts')))).toEqual([])
 })
 
-test("Fleetlayer's claude-auth-manager serving the API is left running, whatever version it says", async ($, on) => {
+test("Fleetlayer's ai-auth serving the API is left running, whatever version it says", async ($, on) => {
   const w = fresh()
   w.keychain['Claude Code-credentials'] = blob('tok-1')
   w.usage['tok-1'] = [20, 30]
   // Older than this mod: a coordinator of the rotator's own would be upgraded (`node cli.ts upgrade`, which the world refuses).
-  w.hello = { name: 'fleetlayer-claude-auth-manager', version: '0.7.1', pid: 9, startedAt: NOW, isManaged: true }
+  w.hello = { name: 'fleetlayer-ai-auth', version: '0.7.1', pid: 9, startedAt: NOW, isManaged: true }
   const clock = world(on, w, TWO_LOGINS)
   await start($, clock)
   expect(w.coordinator?.state().sessions.length).toBe(1)
@@ -893,7 +893,7 @@ test('a node that stops answering gets two minutes to come back before a session
   const w = fresh()
   w.keychain['Claude Code-credentials'] = blob('tok-1')
   w.usage['tok-1'] = [20, 30]
-  w.hello = { name: 'fleetlayer-claude-auth-manager', version: '0.8.0', pid: 9, startedAt: NOW, isManaged: true }
+  w.hello = { name: 'fleetlayer-ai-auth', version: '0.8.0', pid: 9, startedAt: NOW, isManaged: true }
   const clock = world(on, w, TWO_LOGINS)
   await start($, clock)
 

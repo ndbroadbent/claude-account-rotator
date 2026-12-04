@@ -6,7 +6,7 @@ which login. It is the only process that reads the logins' tokens and the only o
 that calls Anthropic's usage and profile endpoints, so the cost of running 30
 sessions is one poller, not thirty.
 
-Clients: the Claude Code mod (one per session) and `cli.ts status`. Fleetlayer's claude-auth-manager and Quietdeck's node serve the same API (`/hello` names them), and sessions leave them running.
+Clients: the Claude Code mod (one per session) and `cli.ts status`. Fleetlayer's ai-auth and Quietdeck's node serve the same API (`/hello` names them), and sessions leave them running.
 
 ## Transport
 
@@ -23,7 +23,7 @@ HTTP/1.1 over a Unix domain socket:
 
 | Method and path | Body | Answer |
 | --- | --- | --- |
-| `GET /hello` | | `{ name, version, pid, startedAt }`. `name` is `claude-account-rotator`, or a node's name where a node serves the API: `quietdeck-node` (Quietdeck) or `fleetlayer-claude-auth-manager` (Fleetlayer's plugin). |
+| `GET /hello` | | `{ name, version, pid, startedAt }`. `name` is `claude-account-rotator`, or a node's name where a node serves the API: `quietdeck-node` (Quietdeck) or `fleetlayer-ai-auth` (Fleetlayer's plugin). |
 | `GET /state?since=V&wait=MS&session=ID` | | `State`. With `since` equal to the current `version`, the answer waits until the state changes or `wait` ms pass (at most 55000), then answers the current state. `session` marks that session alive. A Claude Code session asks for 25000 at most: `$.http.fetch` aborts after 30 s. |
 | `POST /sessions` | `{ id, pid?, slot, cwd?, isInteractive }` | `{ accountId, state }`. Registers a session on the login whose `slot` it reads; an unknown slot becomes a new login. |
 | `PATCH /sessions/:id` | `{ accountId?, isBlocked?, isPending?, why? }` | `{ state }`. `why`: the reason for a move, or for the rotation stopping in the session, which the coordinator writes to its log. |
@@ -61,7 +61,7 @@ type State = {
   notices: Notice[]
   /** The browser sign-in under way. */
   signIn?: { accountId: string; since: number }
-  managedBy?: string // set when something else manages the sign-ins, as Fleetlayer's claude-auth-manager does for its auth hub ("the auth hub"); the mod then offers no Sign in, Add or Remove
+  managedBy?: string // set when something else manages the sign-ins, as Fleetlayer's ai-auth does for its auth hub ("the auth hub"); the mod then offers no Sign in, Add or Remove
 }
 
 type AccountState = {
@@ -136,8 +136,8 @@ coordinator keeps `settings` and `chrome` for the mod, so every session sees a c
 at once, but doesn't act on them. This is the line along which Quietdeck's node takes
 the coordinator's work over: it serves this API on the same socket, and the mod keeps
 everything about rotating. A session leaves a monitor whose `/hello` names a node (`quietdeck-node`, or
-`fleetlayer-claude-auth-manager`) as it is, whatever its version, and `cli.ts` won't stop it or install the coordinator
+`fleetlayer-ai-auth`) as it is, whatever its version, and `cli.ts` won't stop it or install the coordinator
 beside it. While a coordinator holds `coordinator.lock`, the node only follows it, and it
-takes over once that coordinator stops. Fleetlayer's claude-auth-manager plugin serves it the
+takes over once that coordinator stops. Fleetlayer's ai-auth plugin serves it the
 same way on machines whose slots hold setup tokens from its hub: it asks a coordinator holding
 the lock to shut down and takes over, never polls, and takes readings from the hub.

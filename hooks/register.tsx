@@ -196,7 +196,7 @@ async function act($: Host, method: string, path: string, body?: unknown): Promi
 /**
  * Makes sure a coordinator this version or newer runs: starts one where none
  * answers, and upgrades an older one.
- * A node serving the same API (Quietdeck's, or Fleetlayer's claude-auth-manager) is left as it is, and one that
+ * A node serving the same API (Quietdeck's, or Fleetlayer's ai-auth) is left as it is, and one that
  * stops answering gets NODE_GRACE_MS to come back before this starts a coordinator in its place.
  */
 async function ensureCoordinator($: Host): Promise<void> {
