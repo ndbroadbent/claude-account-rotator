@@ -21,6 +21,7 @@ import {
   sameUsage,
   modelWindow,
   isNearlySpent,
+  isOverflowOpen,
   isSpent,
   shouldLeave,
   viewScope,
@@ -295,6 +296,7 @@ async function applyState($: Host, state: SharedState, activeId?: string): Promi
       expiresAt: pick(a => a.expiresAt),
       retiring: state.accounts.filter(a => a.isRetiring).map(a => a.id),
       overflow: state.accounts.filter(a => a.isOverflow).map(a => a.id),
+      overflowOpen: state.accounts.filter(a => a.overflowOpen).map(a => a.id),
       sessionCounts: pick(a => a.sessionCount),
       combined: state.combined,
       footer: state.settings.footer,
@@ -436,7 +438,11 @@ function whyLeave(view: View, now: number): string {
 function targetFor(view: View, now: number): Account | undefined {
   const scope = viewScope(view)
   for (const id of leftFull) if (!isNearlySpent(view.readings[id], now, scope)) leftFull.delete(id)
-  const own = { ...view, accounts: view.accounts.filter(a => !untaken.has(a.id) && !leftFull.has(a.id)) }
+  // The open overflow account counts as having room whatever its own week reads, so leaving it full once doesn't bar it.
+  const own = {
+    ...view,
+    accounts: view.accounts.filter(a => !untaken.has(a.id) && (!leftFull.has(a.id) || isOverflowOpen(view, a.id))),
+  }
   return shouldLeave(view, now) ? pickTarget(own, now) : soonerTarget(own, now)
 }
 
@@ -485,7 +491,7 @@ async function rotateOnce($: Host, isOpening: boolean): Promise<boolean> {
 
 /** A login the session leaves because it filled is kept away from until its reading drops. */
 function noteLeft(view: View, now: number): void {
-  if (isSpent(view.readings[view.activeId], now, viewScope(view))) leftFull.add(view.activeId)
+  if (!isOverflowOpen(view, view.activeId) && isSpent(view.readings[view.activeId], now, viewScope(view))) leftFull.add(view.activeId)
 }
 
 /**

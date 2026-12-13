@@ -323,3 +323,20 @@ test('a turn on Fable that hits a limit while the week has room fills the Fable 
   expect(spentReading(r, NOW, 'Fable')).toEqual({ sevenDay: { pct: 80, resetsAt: WEEK_END }, models: { Fable: { pct: 100, resetsAt: WEEK_END } }, at: NOW })
   expect(spentReading(r, NOW)).toEqual({ sevenDay: { pct: 100, resetsAt: WEEK_END }, models: { Fable: { pct: 96, resetsAt: WEEK_END } }, at: NOW })
 })
+
+test('the overflow account open to this session has room whatever its week reads, and comes after every other login', () => {
+  // Every subscription spent, the overflow account's own week too (sc-12809: 99%), and open to this session.
+  const spent = { ...view({ '1': [0, 99], '2': [0, 100], '3': [0, 99] }), overflowOpen: ['3'] }
+  expect(pickTarget(spent, NOW)?.id).toBe('3')
+  // Held back from this session: nowhere to go.
+  expect(pickTarget({ ...spent, overflowOpen: [] }, NOW)).toBeUndefined()
+  // Another login with room comes first, however little.
+  const someRoom = { ...view({ '1': [0, 99], '2': [0, 50], '3': [0, 99] }), overflowOpen: ['3'] }
+  expect(pickTarget(someRoom, NOW)?.id).toBe('2')
+  // On it, the session stays while it's open, and its own week never makes it leave.
+  expect(shouldLeave({ ...spent, activeId: '3' }, NOW)).toBe(false)
+  expect(shouldLeave({ ...spent, activeId: '3', overflowOpen: [], retiring: ['3'] }, NOW)).toBe(true)
+  // Never moved onto it for a sooner reset.
+  const reset = { ...view({ '1': [0, 10], '3': [0, 99] }, {}, 'reset'), overflowOpen: ['3'] }
+  expect(soonerTarget(reset, NOW)).toBeUndefined()
+})

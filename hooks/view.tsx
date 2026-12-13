@@ -13,6 +13,7 @@ import {
   glyph,
   isOnNormalLogin,
   isSeatPlan,
+  isOverflowOpen,
   isSpent,
   modelWindow,
   longBar,
@@ -560,7 +561,7 @@ export function Band(ui: Ui, view: View, now: number, act: Actions) {
   const chrome = ChromeBand(ui, view, act)
   if (chrome !== undefined) return chrome
   const scope = viewScope(view)
-  const spent = view.accounts.every(a => isSpent(view.readings[a.id], now, scope))
+  const spent = view.accounts.every(a => !isOverflowOpen(view, a.id) && isSpent(view.readings[a.id], now, scope))
   if (view.accounts.length > 0 && spent) {
     const at = nextReset(view, now)
     return (
@@ -626,6 +627,7 @@ function lineEnd(ui: Ui, view: View, a: Account, act: Actions) {
   )
   if (view.retiring?.includes(a.id))
     return [use(<Text dimColor>{view.overflow?.includes(a.id) ? '◌ held back: overflow' : '◌ removing…'}</Text>)]
+  if (isOverflowOpen(view, a.id)) return [use(<Text color="warning">◆ overflow: extra usage</Text>)]
   const remove =
     view.managedBy === undefined &&
     a.slot !== '' &&

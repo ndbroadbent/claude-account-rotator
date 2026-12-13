@@ -2,6 +2,10 @@
 
 What each version of the account rotator changed. To get each one as Claude Code starts, turn on auto-update: in `/plugin`, open **Marketplaces**, pick **claude-account-rotator** and choose **Enable auto-update**. To update by hand, run `claude plugin marketplace update claude-account-rotator`, then `claude plugin update account-rotator@claude-account-rotator`, and start a new session.
 
+## 0.11.0 - 2026-12-14
+
+- **The overflow account works for the sessions you choose.** Fleetlayer's ai-auth now opens its overflow account only to the sessions the person chose, marking it `overflowOpen` in the `/state` each such session reads. The rotator counts an open overflow account as having room whatever its own week reads, since extra usage pays for it. Before, it read as spent (its own subscription week runs out with the others), so no session ever moved to it. It still comes last: any other account with room is picked first, and a sooner reset never moves a session onto it. The pane marks it "overflow: extra usage".
+
 ## 0.10.2 - 2026-12-04
 
 - **Fleetlayer's plugin under its new name.** Fleetlayer renamed its claude-auth-manager plugin to ai-auth, and its `/hello` now says `fleetlayer-ai-auth`. Sessions leave a coordinator of either name running, so nothing changes while machines upgrade.

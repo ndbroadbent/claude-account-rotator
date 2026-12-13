@@ -92,6 +92,8 @@ export type AccountState = Account & {
   isRetiring?: boolean
   /** The overflow account (Fleetlayer's ai-auth): used only once every other account is spent. */
   isOverflow?: boolean
+  /** The overflow account, open to this session (the one that asked for `/state`): it pays with extra usage, so its own week and 5-hour figures don't stop a session using it. Only sessions the person chose get it. */
+  overflowOpen?: boolean
   /** Live sessions on it. */
   sessionCount: number
 }
@@ -157,6 +159,8 @@ export type View = {
   retiring?: string[]
   /** The overflow account, held back while any other login has room. */
   overflow?: string[]
+  /** The overflow account while it's open to this session: it has room whatever its own figures say, but every other login with room comes first. */
+  overflowOpen?: string[]
   /** Live sessions on each login, every session counted. */
   sessionCounts?: Record<string, number>
   /** Usage across every login, as the coordinator weighs it. */

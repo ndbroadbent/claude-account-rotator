@@ -113,11 +113,16 @@ export function isNearlySpent(r: Reading | undefined, now: number, scope?: strin
   )
 }
 
+/** Whether `id` is the overflow account, open to this session: extra usage pays, so its own figures don't spend it. */
+export function isOverflowOpen(view: View, id: string): boolean {
+  return view.overflowOpen?.includes(id) === true
+}
+
 export function shouldLeave(view: View, now: number): boolean {
   return (
     view.health[view.activeId]?.kind === 'login-needed' ||
     view.retiring?.includes(view.activeId) === true ||
-    isSpent(view.readings[view.activeId], now, viewScope(view))
+    (!isOverflowOpen(view, view.activeId) && isSpent(view.readings[view.activeId], now, viewScope(view)))
   )
 }
 
@@ -171,7 +176,8 @@ export const SOONER_BY_MS = 60 * 60_000
 export function soonerTarget(view: View, now: number): Account | undefined {
   if (view.rotateTo !== 'reset' || shouldLeave(view, now)) return undefined
   const target = pickTarget(view, now)
-  if (target === undefined) return undefined
+  // Never onto the overflow account for a sooner reset: it's only for when nothing else has room.
+  if (target === undefined || isOverflowOpen(view, target.id)) return undefined
   const at = limitReset(view.readings[target.id], now)
   return Number.isFinite(at) && at + SOONER_BY_MS <= limitReset(view.readings[view.activeId], now) ? target : undefined
 }
@@ -202,9 +208,10 @@ export function pickTarget(view: View, now: number): Account | undefined {
       a.id !== view.activeId &&
       view.health[a.id]?.kind === 'ok' &&
       view.retiring?.includes(a.id) !== true &&
-      !isSpent(view.readings[a.id], now, scope),
+      (isOverflowOpen(view, a.id) || !isSpent(view.readings[a.id], now, scope)),
   )
-  const available = (a: Account) => roomOf(view.readings[a.id], now, scope) ?? 100
+  // The open overflow account spends money: last, after every login that still has room of its own.
+  const available = (a: Account) => (isOverflowOpen(view, a.id) ? -1 : (roomOf(view.readings[a.id], now, scope) ?? 100))
   const byRoom = (a: Account, b: Account) => available(b) - available(a)
   switch (view.rotateTo) {
     case 'room':
